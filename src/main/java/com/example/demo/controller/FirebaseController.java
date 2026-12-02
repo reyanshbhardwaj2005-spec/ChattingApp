@@ -2,55 +2,44 @@ package com.example.demo.controller;
 
 import com.example.demo.entity.DeviceToken;
 import com.example.demo.repository.DeviceTokenRepository;
-import jakarta.transaction.Transactional;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
 import java.util.Map;
-import org.springframework.dao.DataIntegrityViolationException;
 
 @RestController
 @RequestMapping("/api")
 public class FirebaseController {
 
-    private final DeviceTokenRepository token;
+    private final DeviceTokenRepository tokens;
 
-    public FirebaseController(DeviceTokenRepository token) {
-        this.token = token;
+    public FirebaseController(DeviceTokenRepository tokens) {
+        this.tokens = tokens;
     }
-
-//    @PostMapping("/devices")
-//    public void register(@RequestBody Map<String, String> body, Principal me) {
-//        String t = body.get("token");
-//        DeviceToken d = token.findByToken(t).orElseGet(DeviceToken::new);
-//        d.setToken(t);
-//        d.setUsername(me.getName()); // reassigns if another user logged in on this device
-//        token.save(d);
-//    }
-
 
     @PostMapping("/devices")
     public void register(@RequestBody Map<String, String> body, Principal me) {
         String t = body.get("token");
         if (t == null || t.isBlank()) return;
         try {
-            DeviceToken d = token.findByToken(t).orElseGet(DeviceToken::new);
+            DeviceToken d = tokens.findByToken(t).orElseGet(DeviceToken::new);
             d.setToken(t);
-            d.setUsername(me.getName());
-            token.save(d);
+            d.setUsername(me.getName());   // reassigns if another user logs in on this device
+            tokens.save(d);
         } catch (DataIntegrityViolationException e) {
-            // two requests inserted the same token at the same moment; just update the owner
-            token.findByToken(t).ifPresent(d -> {
+            // two requests inserted the same token at the same moment: just update the owner
+            tokens.findByToken(t).ifPresent(d -> {
                 d.setUsername(me.getName());
-                token.save(d);
+                tokens.save(d);
             });
         }
     }
 
     @DeleteMapping("/devices")
     @Transactional
-    public void unregister(@RequestParam String Token) {
-        token.deleteByToken(Token); // call on logout
+    public void unregister(@RequestParam("token") String token) {
+        tokens.deleteByToken(token);   // called on logout
     }
 }

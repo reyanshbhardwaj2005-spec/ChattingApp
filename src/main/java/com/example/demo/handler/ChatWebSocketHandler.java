@@ -18,6 +18,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
@@ -82,17 +83,19 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
         push(in.to, json);
         push(from, json);
 
-        // 3) if the recipient has no open socket, send a push notification
-        boolean online = isOnline(in.to);
-        log.info("PUSH CHECK: recipient='{}' online={}", in.to, online);
-        if (!online) {
+        // 3) always send a push. A socket that looks open may already be dead
+        //    (the phone froze the app), so the app itself ignores pushes while in the foreground.
+        final String to = in.to;
+        final String sender = from;
+        final String body = in.content;
+        log.info("PUSH: notifying '{}' (socket open: {})", to, isOnline(to));
+        CompletableFuture.runAsync(() -> {
             try {
-                pushService.notifyUser(in.to, from, in.content);
+                pushService.notifyUser(to, sender, body);
             } catch (Exception e) {
-                // never let a push failure break chat delivery
                 log.error("PUSH: notifyUser failed", e);
             }
-        }
+        });
     }
 
     private boolean isOnline(String username) {

@@ -10,23 +10,29 @@ import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.FirebaseMessagingException;
 import com.google.firebase.messaging.MessagingErrorCode;
 import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
+
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 
 @Service
 public class PushService {
+
+    private static final Logger log = LoggerFactory.getLogger(PushService.class);
+
     private final DeviceTokenRepository tokens;
+
+    @Value("${firebase.key-path}")
+    private String keyPath;
 
     public PushService(DeviceTokenRepository tokens) {
         this.tokens = tokens;
     }
-
-    @Value("${firebase.key-path}")
-    private String keyPath;
 
     @PostConstruct
     void init() throws IOException {
@@ -35,12 +41,11 @@ public class PushService {
             FirebaseApp.initializeApp(FirebaseOptions.builder()
                     .setCredentials(GoogleCredentials.fromStream(in)).build());
         }
+        log.info("PUSH: Firebase initialised");
     }
 
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(PushService.class);
-
     public void notifyUser(String username, String from, String content) {
-        java.util.List<DeviceToken> list = tokens.findByUsername(username);
+        List<DeviceToken> list = tokens.findByUsername(username);
         log.info("PUSH: {} token(s) found for '{}'", list.size(), username);
 
         for (DeviceToken d : list) {
@@ -52,16 +57,18 @@ public class PushService {
                         .setAndroidConfig(AndroidConfig.builder()
                                 .setPriority(AndroidConfig.Priority.HIGH).build())
                         .build();
+
                 String id = FirebaseMessaging.getInstance().send(m);
-                log.info("PUSH: sent OK, id={}", id);
+                log.info("PUSH: sent OK to '{}', id={}", username, id);
+
             } catch (FirebaseMessagingException e) {
-                log.error("PUSH: FAILED errorCode={} messagingCode={} msg={}",
-                        e.getErrorCode(), e.getMessagingErrorCode(), e.getMessage());
+                log.error("PUSH: FAILED for '{}' errorCode={} messagingCode={} msg={}",
+                        username, e.getErrorCode(), e.getMessagingErrorCode(), e.getMessage());
                 if (e.getMessagingErrorCode() == MessagingErrorCode.UNREGISTERED) {
-                    tokens.delete(d);
+                    tokens.delete(d);   // dead token, clean it up
                 }
             } catch (Exception e) {
-                log.error("PUSH: unexpected error", e);
+                log.error("PUSH: unexpected error for '{}'", username, e);
             }
         }
     }
