@@ -37,21 +37,31 @@ public class PushService {
         }
     }
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(PushService.class);
+
     public void notifyUser(String username, String from, String content) {
-        for (DeviceToken d : tokens.findByUsername(username)) {
-            com.google.firebase.messaging.Message m = com.google.firebase.messaging.Message.builder()
-                    .setToken(d.getToken())
-                    .putData("from", from)
-                    .putData("content", content)
-                    .setAndroidConfig(AndroidConfig.builder()
-                            .setPriority(AndroidConfig.Priority.HIGH).build())
-                    .build();
+        java.util.List<DeviceToken> list = tokens.findByUsername(username);
+        log.info("PUSH: {} token(s) found for '{}'", list.size(), username);
+
+        for (DeviceToken d : list) {
             try {
-                FirebaseMessaging.getInstance().send(m);
+                com.google.firebase.messaging.Message m = com.google.firebase.messaging.Message.builder()
+                        .setToken(d.getToken())
+                        .putData("from", from)
+                        .putData("content", content)
+                        .setAndroidConfig(AndroidConfig.builder()
+                                .setPriority(AndroidConfig.Priority.HIGH).build())
+                        .build();
+                String id = FirebaseMessaging.getInstance().send(m);
+                log.info("PUSH: sent OK, id={}", id);
             } catch (FirebaseMessagingException e) {
+                log.error("PUSH: FAILED errorCode={} messagingCode={} msg={}",
+                        e.getErrorCode(), e.getMessagingErrorCode(), e.getMessage());
                 if (e.getMessagingErrorCode() == MessagingErrorCode.UNREGISTERED) {
-                    tokens.delete(d); // dead token, clean it up
+                    tokens.delete(d);
                 }
+            } catch (Exception e) {
+                log.error("PUSH: unexpected error", e);
             }
         }
     }
