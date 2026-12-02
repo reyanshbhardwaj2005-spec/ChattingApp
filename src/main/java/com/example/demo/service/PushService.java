@@ -52,7 +52,7 @@ public class PushService {
             try {
                 com.google.firebase.messaging.Message m = com.google.firebase.messaging.Message.builder()
                         .setToken(d.getToken())
-                        .putData("from", from)
+                        .putData("sender", from)          // was "from" (reserved by FCM)
                         .putData("content", content)
                         .setAndroidConfig(AndroidConfig.builder()
                                 .setPriority(AndroidConfig.Priority.HIGH).build())
