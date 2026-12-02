@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/auth")
 public class AuthController {
 
+    //postgresql://chattingapp_user:FKOVgoSJWP51rsrOR7QfYqq5iv4wV75M@dpg-dc86de68bjmc73cjhjk0-a.singapore-postgres.render.com/chattingapp
+
     private final AppUsersRepository users;
     private final PasswordEncoder enc;
     private final JwtService jwt;

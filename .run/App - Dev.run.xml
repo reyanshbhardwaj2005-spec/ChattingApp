@@ -1,0 +1,22 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="App - Dev" type="Application" factoryName="Application">
+    <envs>
+      <env name="DB_PASSWORD" value="reyansh" />
+      <env name="DB_URL" value="jdbc:postgresql://localhost:5432/chattingApp" />
+      <env name="DB_USERNAME" value="postgres" />
+      <env name="FIREBASE_KEY" value="src/main/resources/test-532f2eb6-firebase-adminsdk-fbsvc-de7ea3e035.json" />
+      <env name="JWT-SECRET" value="aslkjflsadopeur943807529887uedlfkj;kjdfas;l" />
+    </envs>
+    <option name="MAIN_CLASS_NAME" value="com.example.demo.DemoApplication" />
+    <module name="demo" />
+    <extension name="coverage">
+      <pattern>
+        <option name="PATTERN" value="com.example.demo.*" />
+        <option name="ENABLED" value="true" />
+      </pattern>
+    </extension>
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
